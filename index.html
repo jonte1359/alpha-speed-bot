@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALPHA SPEED BOT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07111f;color:#eef4ff;font-family:Arial,sans-serif}
+header{padding:20px;background:#101e31;border-bottom:1px solid #263b54}
+h1{margin:0;color:#35d6a0;font-size:23px}
+header p{color:#91a5bd;font-size:12px}
+main{padding:14px;max-width:1000px;margin:auto}
+.panel{background:#101e31;border:1px solid #263b54;border-radius:12px;padding:15px;margin-bottom:15px}
+h3{margin-top:0;color:#35d6a0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.strategy{background:#192b42;padding:12px;border-radius:9px;border:1px solid #35506e}
+.strategy strong{display:block;margin-bottom:8px}
+.strategy button{width:100%;background:#263f5b;color:white;border:0;padding:9px;border-radius:6px}
+input,select{width:100%;padding:12px;margin:7px 0 12px;background:#071525;color:white;border:1px solid #35506e;border-radius:7px}
+button{cursor:pointer}
+.controls{display:flex;gap:10px}
+.controls button{flex:1;padding:14px;border:0;border-radius:8px;font-weight:bold}
+.run{background:#21c58d;color:#07111f}
+.stop{background:#e44d61;color:white}
+#workspace{min-height:150px;border:1px dashed #52708e;border-radius:9px;padding:12px}
+.block{background:#214b63;padding:12px;margin:8px 0;border-radius:7px;cursor:grab}
+.status{color:#f5c65b;font-weight:bold}
+small{color:#91a5bd}
+</style>
+</head>
+<body>
+<header>
+<h1>⚡ ALPHA SPEED BOT</h1>
+<p>VISUAL DIGITS TRADING BOT | DERIV</p>
+</header>
+<main>
+<div class="panel">
+<h3>Connection</h3>
+<p class="status" id="status">NOT CONNECTED</p>
+<button onclick="connectDemo()" style="width:100%;padding:12px;background:#245b83;color:white;border:0;border-radius:7px">CONNECT DEMO</button>
+<small>Initial development version. No trades are placed.</small>
+</div>
+
+<div class="panel">
+<h3>Market Selection</h3>
+<select id="market">
+<option>Volatility 10 Index</option>
+<option>Volatility 25 Index</option>
+<option>Volatility 50 Index</option>
+<option>Volatility 75 Index</option>
+<option>Volatility 100 Index</option>
+<option>Volatility 10 (1s) Index</option>
+<option>Volatility 25 (1s) Index</option>
+<option>Volatility 50 (1s) Index</option>
+<option>Volatility 75 (1s) Index</option>
+<option>Volatility 100 (1s) Index</option>
+</select>
+</div>
+
+<div class="panel">
+<h3>Digit Strategies</h3>
+<div class="grid">
+<div class="strategy"><strong>Matches</strong><button onclick="addBlock('MATCHES')">ADD STRATEGY</button></div>
+<div class="strategy"><strong>Differs</strong><button onclick="addBlock('DIFFERS')">ADD STRATEGY</button></div>
+<div class="strategy"><strong>Even</strong><button onclick="addBlock('EVEN')">ADD STRATEGY</button></div>
+<div class="strategy"><strong>Odd</strong><button onclick="addBlock('ODD')">ADD STRATEGY</button></div>
+<div class="strategy"><strong>Over</strong><button onclick="addBlock('OVER')">ADD STRATEGY</button></div>
+<div class="strategy"><strong>Under</strong><button onclick="addBlock('UNDER')">ADD STRATEGY</button></div>
+</div>
+</div>
+
+<div class="panel">
+<h3>Strategy Workspace</h3>
+<small>Add your strategy blocks below.</small>
+<div id="workspace">
+<p id="empty">Your workspace is empty.</p>
+</div>
+<button onclick="clearBlocks()" style="margin-top:10px;padding:10px;background:#6c3445;color:white;border:0;border-radius:6px">CLEAR WORKSPACE</button>
+</div>
+
+<div class="panel">
+<h3>Trade Settings</h3>
+<label>Stake (USD)</label>
+<input id="stake" type="number" value="1" min="0.35" step="0.01">
+<label>Duration (Ticks)</label>
+<input id="duration" type="number" value="1" min="1">
+<label>Maximum trades per strategy</label>
+<input id="maxTrades" type="number" value="5" min="1">
+</div>
+
+<div class="panel">
+<h3>Bot Controls</h3>
+<div class="controls">
+<button class="run" onclick="startBot()">RUN BOT</button>
+<button class="stop" onclick="stopBot()">STOP BOT</button>
+</div>
+<p id="botStatus" class="status">BOT STOPPED</p>
+</div>
+</main>
+
+<script>
+let connected=false;
+let running=false;
+let strategies=[];
+
+function connectDemo(){
+document.getElementById('status').textContent=
+'DEMO CONNECTION NOT CONFIGURED YET';
+}
+
+function addBlock(type){
+if(!strategies.includes(type)) strategies.push(type);
+render();
+}
+
+function render(){
+const area=document.getElementById('workspace');
+area.innerHTML='';
+strategies.forEach(type=>{
+const block=document.createElement('div');
+block.className='block';
+block.textContent='⚙ '+type+' STRATEGY';
+area.appendChild(block);
+});
+if(strategies.length===0){
+area.innerHTML='<p>Your workspace is empty.</p>';
+}
+}
+
+function clearBlocks(){
+strategies=[];
+render();
+}
+
+function startBot(){
+if(strategies.length===0){
+alert('Add at least one strategy first.');
+return;
+}
+document.getElementById('botStatus').textContent=
+'STRATEGIES READY - LIVE EXECUTION NOT ENABLED';
+}
+
+function stopBot(){
+running=false;
+document.getElementById('botStatus').textContent='BOT STOPPED';
+}
+</script>
+</body>
+</html>
