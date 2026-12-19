@@ -86,6 +86,33 @@ th{color:#8faac9}
 
 <main>
 <div id="scannerPage">
+  
+<div class="card">
+<h2>ALPHA SPEED BOT — TRADING CONTROL</h2>
+
+<label>ACCOUNT</label>
+<select id="accountMode">
+<option value="demo" selected>DEMO ACCOUNT</option>
+<option value="real">REAL ACCOUNT</option>
+</select>
+<p id="accountStatus">DEMO SAFE TESTING MODE</p>
+
+<label>TRADING MODE</label>
+<select id="tradingMode">
+<option value="manual">MANUAL — APPROVE EACH TRADE</option>
+<option value="auto_all">AUTO — ALL QUALIFYING SIGNALS</option>
+<option value="auto_best">AUTO — STRONGEST SIGNAL ONLY</option>
+</select>
+
+<label>CONTRACT TYPES TO SCAN</label>
+<label><input type="checkbox" class="contractType" value="over_under" checked> Over / Under</label>
+<label><input type="checkbox" class="contractType" value="even_odd" checked> Even / Odd</label>
+<label><input type="checkbox" class="contractType" value="matches_differs" checked> Matches / Differs</label>
+<label><input type="checkbox" class="contractType" value="rise_fall" checked> Rise / Fall</label>
+
+
+</div>
+
 <div class="card">
 <h2>CONNECTION</h2>
 <div class="status" id="connection">Disconnected. Press CONNECT SCANNER.</div>
@@ -199,6 +226,19 @@ th{color:#8faac9}
 </select>
 
 <div id="digitCircles" class="digit-grid"></div>
+    <h3>EVEN / ODD ANALYSIS</h3>
+<div class="grid">
+  <div class="status">
+    EVEN: <strong id="evenPercent">0%</strong>
+    <br>
+    <span id="evenCount">0 ticks</span>
+  </div>
+  <div class="status">
+    ODD: <strong id="oddPercent">0%</strong>
+    <br>
+    <span id="oddCount">0 ticks</span>
+  </div>
+</div>
     <h3>OVER / UNDER ANALYSIS</h3>
 
 <div style="overflow-x:auto">
@@ -306,6 +346,17 @@ function updateDigitAnalyzer(price) {
         `;
     }).join("");
   const total = digitHistory.length;
+  const evenCount = digitHistory.filter(d => d % 2 === 0).length;
+const oddCount = total - evenCount;
+
+document.getElementById("evenPercent").textContent =
+    total ? (evenCount / total * 100).toFixed(1) + "%" : "0.0%";
+
+document.getElementById("oddPercent").textContent =
+    total ? (oddCount / total * 100).toFixed(1) + "%" : "0.0%";
+
+document.getElementById("evenCount").textContent = evenCount + " ticks";
+document.getElementById("oddCount").textContent = oddCount + " ticks";
 
 document.getElementById("overUnderResults").innerHTML =
     counts.map((count, digit) => {
@@ -462,6 +513,34 @@ function drawTickChart() {
  ctx.fillStyle = "#ffd166";
  ctx.fill();
 }
+
+// ACCOUNT SELECTION
+function canPlaceTrade() {
+    return ["demo", "real"].includes(
+        document.getElementById("accountMode").value
+    );
+}
+
+// CONTRACT SCANNER SELECTION
+function getSelectedContractTypes() {
+    return Array.from(
+        document.querySelectorAll(".contractType:checked")
+    ).map(input => input.value);
+}
+
+function updateContractSelection() {
+    const selected = getSelectedContractTypes();
+
+    console.log("ACTIVE CONTRACT SCANNERS:", selected);
+
+    if (selected.length === 0) {
+        alert("Please select at least one contract type.");
+    }
+}
+
+document.querySelectorAll(".contractType").forEach(input => {
+    input.addEventListener("change", updateContractSelection);
+});
 
 function log(message){
  const el = document.getElementById("log");
