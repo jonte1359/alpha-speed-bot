@@ -194,6 +194,24 @@ th{color:#8faac9}
 </select>
 
 <div id="digitCircles" class="digit-grid"></div>
+    <h3>OVER / UNDER ANALYSIS</h3>
+
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>DIGIT</th>
+<th>OVER %</th>
+<th>UNDER %</th>
+<th>APPEARS</th>
+<th>FREQUENCY</th>
+</tr>
+</thead>
+<tbody id="overUnderResults">
+<tr><td colspan="5">Waiting for ticks...</td></tr>
+</tbody>
+</table>
+</div>
 
 <div class="grid">
 <div>Most frequent digit: <strong id="mostDigit">--</strong></div>
@@ -238,6 +256,41 @@ function updateDigitAnalyzer(price) {
             <strong>${percent}%</strong>
             <small>${count} ticks</small>
           </div>
+        `;
+    }).join("");
+  const total = digitHistory.length;
+
+document.getElementById("overUnderResults").innerHTML =
+    counts.map((count, digit) => {
+
+        const over = counts
+            .slice(digit + 1)
+            .reduce((a, b) => a + b, 0);
+
+        const under = counts
+            .slice(0, digit)
+            .reduce((a, b) => a + b, 0);
+
+        const overPercent = total
+            ? (over / total * 100).toFixed(1)
+            : "0.0";
+
+        const underPercent = total
+            ? (under / total * 100).toFixed(1)
+            : "0.0";
+
+        const frequency = total
+            ? (count / total * 100).toFixed(1)
+            : "0.0";
+
+        return `
+        <tr>
+          <td><strong>${digit}</strong></td>
+          <td>${overPercent}%</td>
+          <td>${underPercent}%</td>
+          <td>${count}</td>
+          <td>${frequency}%</td>
+        </tr>
         `;
     }).join("");
 
