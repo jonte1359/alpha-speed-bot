@@ -35,6 +35,43 @@ th{color:#8faac9}
 .log{max-height:180px;overflow:auto;font-size:12px;color:#b5c8df;line-height:1.7}
 .notice{font-size:12px;color:#ffd166;line-height:1.5}
 @media(max-width:420px){.grid{grid-template-columns:1fr 1fr}td,th{padding:8px 3px;font-size:11px}}
+  .digit-grid {
+ display:grid;
+ grid-template-columns:repeat(5,1fr);
+ gap:12px;
+ margin-top:18px;
+}
+
+.digit-item {
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ gap:5px;
+}
+
+.digit-circle {
+ width:48px;
+ height:48px;
+ border-radius:50%;
+ background:#172554;
+ border:2px solid #38bdf8;
+ color:white;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ font-size:20px;
+ font-weight:bold;
+}
+
+.digit-item strong {
+ color:#38bdf8;
+ font-size:14px;
+}
+
+.digit-item small {
+ color:#aaa;
+ font-size:11px;
+}
 </style>
 </head>
 <body>
@@ -143,11 +180,81 @@ th{color:#8faac9}
 <h2>ACTIVITY LOG</h2>
 <div class="log" id="log">Alpha Speed Bot ready.</div>
 </div>
+  <div class="card">
+<h2>LIVE DIGIT ANALYZER</h2>
+
+<label>Tick History (Maximum 1000)</label>
+<select id="digitSampleSize">
+<option value="20">20 Ticks</option>
+<option value="50">50 Ticks</option>
+<option value="100" selected>100 Ticks</option>
+<option value="200">200 Ticks</option>
+<option value="500">500 Ticks</option>
+<option value="1000">1000 Ticks</option>
+</select>
+
+<div id="digitCircles" class="digit-grid"></div>
+
+<div class="grid">
+<div>Most frequent digit: <strong id="mostDigit">--</strong></div>
+<div>Least frequent digit: <strong id="leastDigit">--</strong></div>
+</div>
+</div>
 </main>
 
 <script>
 "use strict";
+// LIVE DIGIT ANALYZER
+let digitHistory = [];
 
+function updateDigitAnalyzer(price) {
+    const digits = String(price).replace(".", "");
+    const lastDigit = Number(digits.slice(-1));
+
+    if (!Number.isInteger(lastDigit) || lastDigit < 0 || lastDigit > 9) return;
+
+    digitHistory.push(lastDigit);
+
+    const sampleSize = Number(
+        document.getElementById("digitSampleSize").value
+    );
+
+    digitHistory = digitHistory.slice(-sampleSize);
+
+    const counts = Array(10).fill(0);
+
+    digitHistory.forEach(digit => counts[digit]++);
+
+    const container = document.getElementById("digitCircles");
+
+    container.innerHTML = counts.map((count, digit) => {
+        const percent = digitHistory.length
+            ? (count / digitHistory.length * 100).toFixed(1)
+            : "0.0";
+
+        return `
+          <div class="digit-item">
+            <div class="digit-circle">${digit}</div>
+            <strong>${percent}%</strong>
+            <small>${count} ticks</small>
+          </div>
+        `;
+    }).join("");
+
+    document.getElementById("mostDigit").textContent =
+        counts.indexOf(Math.max(...counts));
+
+    document.getElementById("leastDigit").textContent =
+        counts.indexOf(Math.min(...counts));
+}
+
+document.getElementById("digitSampleSize")
+    .addEventListener("change", () => {
+        const size = Number(
+            document.getElementById("digitSampleSize").value
+        );
+        digitHistory = digitHistory.slice(-size);
+    });
 const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public";
 
 const TARGETS = [
@@ -310,6 +417,7 @@ function loadMarkets(symbols){
 
 function receiveTick(tick){
  if(!tick || !tick.symbol) return;
+
  const market = marketList.find(m=>m.symbol===tick.symbol);
  if(!market) return;
 
@@ -319,7 +427,11 @@ function receiveTick(tick){
  market.lastPrice = price;
  market.status = "LIVE";
  market.prices.push(price);
+
  if(market.prices.length>150) market.prices.shift();
+
+ // Update digit analyzer
+ updateDigitAnalyzer(price);
 
  renderMarkets();
  analyseAll();
