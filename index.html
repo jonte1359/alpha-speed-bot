@@ -244,22 +244,36 @@ function connectScanner(){
  }
 }
 
+
 function loadMarkets(symbols){
  markets = {};
  marketList = [];
 
  for(const item of symbols){
-  const label = identifyTarget(item.display_name);
-  if(!label) continue;
+  const displayName =
+   item.underlying_symbol_name ||
+   item.display_name ||
+   "";
+
+  const symbol =
+   item.underlying_symbol ||
+   item.symbol ||
+   "";
+
+  const label = identifyTarget(displayName);
+
+  if(!label || !symbol) continue;
   if(markets[label]) continue;
+
   markets[label] = {
    label,
-   symbol:item.symbol,
-   display:item.display_name,
+   symbol,
+   display:displayName,
    prices:[],
    lastPrice:null,
    status:"Connecting"
   };
+
   marketList.push(markets[label]);
  }
 
@@ -269,18 +283,19 @@ function loadMarkets(symbols){
  renderMarkets();
 
  if(!marketList.length){
-  status("Connected, but no matching target indices were returned.");
+  status("No matching indices. Check API response fields.");
   log("No matching target markets found.");
   return;
  }
 
- status("Found "+marketList.length+" target markets. Subscribing...");
+ status("Found "+marketList.length+" markets. Subscribing...");
  log("Found "+marketList.length+" available target markets.");
 
  marketList.forEach(m=>{
   send({ticks:m.symbol,subscribe:1});
  });
 }
+
 
 function receiveTick(tick){
  if(!tick || !tick.symbol) return;
