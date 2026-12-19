@@ -3,150 +3,414 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ALPHA SPEED BOT</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#07111f;color:#eef4ff;font-family:Arial,sans-serif}
-header{padding:20px;background:#101e31;border-bottom:1px solid #263b54}
-h1{margin:0;color:#35d6a0;font-size:23px}
-header p{color:#91a5bd;font-size:12px}
-main{padding:14px;max-width:1000px;margin:auto}
-.panel{background:#101e31;border:1px solid #263b54;border-radius:12px;padding:15px;margin-bottom:15px}
-h3{margin-top:0;color:#35d6a0}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
-.strategy{background:#192b42;padding:12px;border-radius:9px;border:1px solid #35506e}
-.strategy strong{display:block;margin-bottom:8px}
-.strategy button{width:100%;background:#263f5b;color:white;border:0;padding:9px;border-radius:6px}
-input,select{width:100%;padding:12px;margin:7px 0 12px;background:#071525;color:white;border:1px solid #35506e;border-radius:7px}
-button{cursor:pointer}
-.controls{display:flex;gap:10px}
-.controls button{flex:1;padding:14px;border:0;border-radius:8px;font-weight:bold}
-.run{background:#21c58d;color:#07111f}
-.stop{background:#e44d61;color:white}
-#workspace{min-height:150px;border:1px dashed #52708e;border-radius:9px;padding:12px}
-.block{background:#214b63;padding:12px;margin:8px 0;border-radius:7px;cursor:grab}
-.status{color:#f5c65b;font-weight:bold}
-small{color:#91a5bd}
+body{margin:0;background:#08111f;color:#edf4ff;font-family:Arial,sans-serif}
+header{padding:20px;background:#101e32;border-bottom:1px solid #263a55}
+h1{margin:0;color:#38d9a9;font-size:25px}
+.sub{color:#91a8c5;font-size:12px;margin-top:7px}
+main{padding:14px;max-width:850px;margin:auto}
+.card{background:#122138;border:1px solid #263c59;border-radius:13px;padding:15px;margin-bottom:13px}
+h2{font-size:16px;margin:0 0 13px;color:#55dfbb}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:12px;color:#a9bdd6;display:block;margin-bottom:6px}
+input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #344b69;background:#091526;color:white;font-size:15px}
+button{border:0;border-radius:9px;padding:13px;font-weight:bold;cursor:pointer}
+.start{background:#16b98a;color:#041b15;width:100%;margin-top:12px}
+.stop{background:#e45c68;color:white;width:100%;margin-top:8px}
+.secondary{background:#263d5d;color:white;width:100%;margin-top:8px}
+.status{padding:12px;border-radius:8px;background:#091526;color:#b9cce2;font-size:13px}
+.green{color:#42e6b4}
+.red{color:#ff7884}
+.yellow{color:#ffd166}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{padding:10px 5px;border-bottom:1px solid #293c55;text-align:left}
+th{color:#8faac9}
+.signal{font-weight:bold;color:#42e6b4}
+.muted{color:#8fa5c1;font-size:12px}
+.big{font-size:23px;font-weight:bold}
+.pill{display:inline-block;background:#203a55;padding:5px 9px;border-radius:20px;font-size:11px}
+.log{max-height:180px;overflow:auto;font-size:12px;color:#b5c8df;line-height:1.7}
+.notice{font-size:12px;color:#ffd166;line-height:1.5}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}td,th{padding:8px 3px;font-size:11px}}
 </style>
 </head>
 <body>
 <header>
-<h1>⚡ ALPHA SPEED BOT</h1>
-<p>VISUAL DIGITS TRADING BOT | DERIV</p>
+<h1>ALPHA SPEED BOT</h1>
+<div class="sub">HYBRID AI SCANNER • DERIV MARKETS • DEMO TESTING</div>
 </header>
+
 <main>
-<div class="panel">
-<h3>Connection</h3>
-<p class="status" id="status">NOT CONNECTED</p>
-<button onclick="connectDemo()" style="width:100%;padding:12px;background:#245b83;color:white;border:0;border-radius:7px">CONNECT DEMO</button>
-<small>Initial development version. No trades are placed.</small>
+<div class="card">
+<h2>CONNECTION</h2>
+<div class="status" id="connection">Disconnected. Press CONNECT SCANNER.</div>
+<button class="start" id="connectBtn" onclick="connectScanner()">CONNECT SCANNER</button>
+<button class="secondary" onclick="disconnectScanner()">DISCONNECT</button>
 </div>
 
-<div class="panel">
-<h3>Market Selection</h3>
-<select id="market">
-<option>Volatility 10 Index</option>
-<option>Volatility 25 Index</option>
-<option>Volatility 50 Index</option>
-<option>Volatility 75 Index</option>
-<option>Volatility 100 Index</option>
-<option>Volatility 10 (1s) Index</option>
-<option>Volatility 25 (1s) Index</option>
-<option>Volatility 50 (1s) Index</option>
-<option>Volatility 75 (1s) Index</option>
-<option>Volatility 100 (1s) Index</option>
-</select>
-</div>
-
-<div class="panel">
-<h3>Digit Strategies</h3>
+<div class="card">
+<h2>TRADING SETTINGS</h2>
 <div class="grid">
-<div class="strategy"><strong>Matches</strong><button onclick="addBlock('MATCHES')">ADD STRATEGY</button></div>
-<div class="strategy"><strong>Differs</strong><button onclick="addBlock('DIFFERS')">ADD STRATEGY</button></div>
-<div class="strategy"><strong>Even</strong><button onclick="addBlock('EVEN')">ADD STRATEGY</button></div>
-<div class="strategy"><strong>Odd</strong><button onclick="addBlock('ODD')">ADD STRATEGY</button></div>
-<div class="strategy"><strong>Over</strong><button onclick="addBlock('OVER')">ADD STRATEGY</button></div>
-<div class="strategy"><strong>Under</strong><button onclick="addBlock('UNDER')">ADD STRATEGY</button></div>
+<div>
+<label>Stake per contract (USD)</label>
+<input id="stake" type="number" min="0.35" step="0.01" value="0.35">
+</div>
+<div>
+<label>Contracts per batch</label>
+<input id="batch" type="number" min="1" max="50" step="1" value="50">
+</div>
+<div>
+<label>Stop-loss (USD)</label>
+<input id="stopLoss" type="number" min="0.01" step="0.01" value="5">
+</div>
+<div>
+<label>Take-profit (USD)</label>
+<input id="takeProfit" type="number" min="0.01" step="0.01" value="5">
+</div>
+<div>
+<label>Consecutive loss limit</label>
+<input type="number" value="3" disabled>
+</div>
+<div>
+<label>Contract duration</label>
+<select disabled><option>1 tick</option></select>
+</div>
+</div>
+<p class="muted">Your settings are adjustable. Maximum batch size: 50 contracts.</p>
+<div class="notice">These are configuration settings only. Actual trading is locked until authenticated DEMO execution and risk controls are implemented.</div>
+</div>
+
+<div class="card">
+<h2>MARKET SCANNER</h2>
+<div class="grid">
+<div><div class="muted">Markets found</div><div class="big" id="found">0 / 14</div></div>
+<div><div class="muted">Markets receiving ticks</div><div class="big" id="streaming">0</div></div>
+</div>
+<p class="muted">The scanner checks the actual market list returned by Deriv. Unavailable markets will not be invented.</p>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>MARKET</th><th>PRICE</th><th>STATUS</th></tr></thead>
+<tbody id="markets">
+<tr><td colspan="3">Waiting for connection...</td></tr>
+</tbody>
+</table>
 </div>
 </div>
 
-<div class="panel">
-<h3>Strategy Workspace</h3>
-<small>Add your strategy blocks below.</small>
-<div id="workspace">
-<p id="empty">Your workspace is empty.</p>
-</div>
-<button onclick="clearBlocks()" style="margin-top:10px;padding:10px;background:#6c3445;color:white;border:0;border-radius:6px">CLEAR WORKSPACE</button>
+<div class="card">
+<h2>STRONGEST SIGNAL</h2>
+<div class="status" id="bestSignal">Waiting for enough live market data...</div>
+<p class="muted">Signal score is a statistical ranking, not a guaranteed probability of winning.</p>
 </div>
 
-<div class="panel">
-<h3>Trade Settings</h3>
-<label>Stake (USD)</label>
-<input id="stake" type="number" value="1" min="0.35" step="0.01">
-<label>Duration (Ticks)</label>
-<input id="duration" type="number" value="1" min="1">
-<label>Maximum trades per strategy</label>
-<input id="maxTrades" type="number" value="5" min="1">
+<div class="card">
+<h2>STRATEGY ENGINE</h2>
+<div class="grid">
+<div><span class="pill">DIGIT PATTERNS</span></div>
+<div><span class="pill">MOMENTUM</span></div>
+<div><span class="pill">STATISTICAL ANALYSIS</span></div>
+<div><span class="pill">14-MARKET SCAN</span></div>
+</div>
+<p class="muted">Contract families planned: Matches/Differs, Over/Under, Even/Odd and Rise/Fall.</p>
 </div>
 
-<div class="panel">
-<h3>Bot Controls</h3>
-<div class="controls">
-<button class="run" onclick="startBot()">RUN BOT</button>
-<button class="stop" onclick="stopBot()">STOP BOT</button>
+<div class="card">
+<h2>SESSION RESULTS</h2>
+<div class="grid">
+<div><div class="muted">Wins</div><div class="big" id="wins">0</div></div>
+<div><div class="muted">Losses</div><div class="big" id="losses">0</div></div>
+<div><div class="muted">Net result</div><div class="big" id="profit">$0.00</div></div>
+<div><div class="muted">Consecutive losses</div><div class="big" id="streak">0 / 3</div></div>
 </div>
-<p id="botStatus" class="status">BOT STOPPED</p>
+<p class="muted">No real or demo contracts are purchased in this scanner version.</p>
+</div>
+
+<div class="card">
+<h2>ACTIVITY LOG</h2>
+<div class="log" id="log">Alpha Speed Bot ready.</div>
 </div>
 </main>
 
 <script>
-let connected=false;
-let running=false;
-let strategies=[];
+"use strict";
 
-function connectDemo(){
-document.getElementById('status').textContent=
-'DEMO CONNECTION NOT CONFIGURED YET';
+const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public";
+
+const TARGETS = [
+ ["Volatility 10","10",false],
+ ["Volatility 25","25",false],
+ ["Volatility 30","30",false],
+ ["Volatility 50","50",false],
+ ["Volatility 75","75",false],
+ ["Volatility 90","90",false],
+ ["Volatility 100","100",false],
+ ["Volatility 10 (1s)","10",true],
+ ["Volatility 25 (1s)","25",true],
+ ["Volatility 30 (1s)","30",true],
+ ["Volatility 50 (1s)","50",true],
+ ["Volatility 75 (1s)","75",true],
+ ["Volatility 90 (1s)","90",true],
+ ["Volatility 100 (1s)","100",true]
+];
+
+let socket = null;
+let markets = {};
+let marketList = [];
+let requestId = 1;
+let connected = false;
+
+function log(message){
+ const el = document.getElementById("log");
+ el.innerHTML = new Date().toLocaleTimeString() +
+ " — " + String(message).replace(/[<>]/g,"") +
+ "<br>" + el.innerHTML;
 }
 
-function addBlock(type){
-if(!strategies.includes(type)) strategies.push(type);
-render();
+function status(message){
+ document.getElementById("connection").textContent = message;
 }
 
-function render(){
-const area=document.getElementById('workspace');
-area.innerHTML='';
-strategies.forEach(type=>{
-const block=document.createElement('div');
-block.className='block';
-block.textContent='⚙ '+type+' STRATEGY';
-area.appendChild(block);
+function send(data){
+ if(!socket || socket.readyState !== WebSocket.OPEN) return false;
+ socket.send(JSON.stringify({...data,req_id:requestId++}));
+ return true;
+}
+
+function normalizeName(name){
+ return String(name || "").toLowerCase()
+ .replace(/\(1s\)/g," 1s")
+ .replace(/index/g,"")
+ .replace(/\s+/g," ").trim();
+}
+
+function identifyTarget(displayName){
+ const name = normalizeName(displayName);
+ for(const target of TARGETS){
+  const number = target[1];
+  const isOneSecond = target[2];
+  const hasNumber = new RegExp(
+   "volatility\\s*" + number + "(?!\\d)"
+  ).test(name);
+  const hasOneSecond = /\b1s\b/.test(name);
+  if(hasNumber && hasOneSecond === isOneSecond) return target[0];
+ }
+ return null;
+}
+
+function connectScanner(){
+ if(socket && socket.readyState === WebSocket.OPEN){
+  log("Scanner already connected.");
+  return;
+ }
+ disconnectScanner(false);
+ status("Connecting to Deriv public market data...");
+ log("Connecting to Deriv...");
+ try{
+  socket = new WebSocket(WS_URL);
+  socket.onopen = ()=>{
+   connected = true;
+   status("Connected. Requesting available markets...");
+   log("Public connection established.");
+   send({active_symbols:"full"});
+  };
+  socket.onmessage = event=>{
+   let data;
+   try{data=JSON.parse(event.data)}catch(e){return}
+   if(data.error){
+    log("API error: "+data.error.message);
+    return;
+   }
+   if(data.msg_type === "active_symbols"){
+    loadMarkets(data.active_symbols || []);
+   }
+   if(data.msg_type === "tick"){
+    receiveTick(data.tick);
+   }
+  };
+  socket.onerror = ()=>{
+   status("Connection error. Check your internet and try again.");
+   log("Connection error.");
+  };
+  socket.onclose = ()=>{
+   connected = false;
+   status("Disconnected.");
+   log("Connection closed.");
+  };
+ }catch(error){
+  status("Could not connect: "+error.message);
+ }
+}
+
+function loadMarkets(symbols){
+ markets = {};
+ marketList = [];
+
+ for(const item of symbols){
+  const label = identifyTarget(item.display_name);
+  if(!label) continue;
+  if(markets[label]) continue;
+  markets[label] = {
+   label,
+   symbol:item.symbol,
+   display:item.display_name,
+   prices:[],
+   lastPrice:null,
+   status:"Connecting"
+  };
+  marketList.push(markets[label]);
+ }
+
+ document.getElementById("found").textContent =
+ marketList.length+" / 14";
+
+ renderMarkets();
+
+ if(!marketList.length){
+  status("Connected, but no matching target indices were returned.");
+  log("No matching target markets found.");
+  return;
+ }
+
+ status("Found "+marketList.length+" target markets. Subscribing...");
+ log("Found "+marketList.length+" available target markets.");
+
+ marketList.forEach(m=>{
+  send({ticks:m.symbol,subscribe:1});
+ });
+}
+
+function receiveTick(tick){
+ if(!tick || !tick.symbol) return;
+ const market = marketList.find(m=>m.symbol===tick.symbol);
+ if(!market) return;
+
+ const price = Number(tick.quote);
+ if(!Number.isFinite(price)) return;
+
+ market.lastPrice = price;
+ market.status = "LIVE";
+ market.prices.push(price);
+ if(market.prices.length>150) market.prices.shift();
+
+ renderMarkets();
+ analyseAll();
+}
+
+function renderMarkets(){
+ const body = document.getElementById("markets");
+ if(!marketList.length){
+  body.innerHTML='<tr><td colspan="3">No matching markets found.</td></tr>';
+  return;
+ }
+ body.innerHTML = marketList.map(m=>{
+  const price = m.lastPrice === null ? "Waiting..." : m.lastPrice;
+  return `<tr>
+  <td>${m.label}</td>
+  <td>${price}</td>
+  <td class="${m.status==='LIVE'?'green':'yellow'}">${m.status}</td>
+  </tr>`;
+ }).join("");
+
+ document.getElementById("streaming").textContent =
+ marketList.filter(m=>m.status==="LIVE").length;
+}
+
+function lastDigit(price){
+ const text = String(price);
+ const decimal = text.split(".")[1] || "";
+ return Number(decimal.slice(-1) || "0");
+}
+
+function analyseMarket(m){
+ const p = m.prices;
+ if(p.length < 30) return null;
+
+ const changes = [];
+ for(let i=p.length-20;i<p.length;i++){
+  if(i>0) changes.push(p[i]-p[i-1]);
+ }
+ const up = changes.filter(x=>x>0).length;
+ const down = changes.filter(x=>x<0).length;
+ const momentum = Math.max(up,down)/Math.max(changes.length,1);
+
+ const digits = p.slice(-100).map(lastDigit);
+ const counts = Array(10).fill(0);
+ digits.forEach(d=>counts[d]++);
+ const mostDigit = counts.indexOf(Math.max(...counts));
+ const digitFrequency = Math.max(...counts)/digits.length;
+
+ const even = digits.filter(d=>d%2===0).length;
+ const odd = digits.length-even;
+ const evenRatio = Math.max(even,odd)/digits.length;
+
+ const direction = up>down ? "RISE" : "FALL";
+ const directionRatio = Math.max(up,down)/Math.max(changes.length,1);
+
+ const digitScore = Math.round(digitFrequency*100);
+ const momentumScore = Math.round(momentum*100);
+ const parityScore = Math.round(evenRatio*100);
+ const riseScore = Math.round(directionRatio*100);
+
+ const candidates = [
+  {name:"Matches",detail:"Digit "+mostDigit,score:digitScore},
+  {name:"Differs",detail:"Avoid digit "+mostDigit,score:100-digitFrequency*100},
+  {name:"Even/Odd",detail:even>odd?"EVEN":"ODD",score:parityScore},
+  {name:"Rise/Fall",detail:direction,score:riseScore},
+  {name:"Over/Under",detail:mostDigit>=5?"OVER 4":"UNDER 5",
+   score:Math.round(Math.max(
+    digits.filter(d=>d>=5).length,
+    digits.filter(d=>d<5).length
+   )/digits.length*100)}
+ ];
+
+ candidates.sort((a,b)=>b.score-a.score);
+ const best = candidates[0];
+
+ return {
+  market:m.label,
+  symbol:m.symbol,
+  contract:best.name,
+  detail:best.detail,
+  score:best.score,
+  momentum:momentumScore,
+  samples:p.length
+ };
+}
+
+function analyseAll(){
+ const results = marketList.map(analyseMarket).filter(Boolean);
+ if(!results.length){
+  document.getElementById("bestSignal").textContent =
+  "Collecting at least 30 ticks per market...";
+  return;
+ }
+ results.sort((a,b)=>b.score-a.score);
+ const best = results[0];
+
+ document.getElementById("bestSignal").innerHTML =
+ `<span class="green">${best.market}</span><br>
+ <strong>${best.contract}: ${best.detail}</strong><br>
+ Signal score: ${best.score}/100<br>
+ Momentum: ${best.momentum}/100<br>
+ Samples: ${best.samples}<br>
+ <span class="yellow">Experimental signal — not a verified win probability.</span>`;
+}
+
+function disconnectScanner(update=true){
+ if(socket){
+  try{socket.close()}catch(e){}
+ }
+ socket=null;
+ connected=false;
+ if(update) status("Disconnected.");
+}
+
+window.addEventListener("beforeunload",()=>{
+ if(socket) socket.close();
 });
-if(strategies.length===0){
-area.innerHTML='<p>Your workspace is empty.</p>';
-}
-}
-
-function clearBlocks(){
-strategies=[];
-render();
-}
-
-function startBot(){
-if(strategies.length===0){
-alert('Add at least one strategy first.');
-return;
-}
-document.getElementById('botStatus').textContent=
-'STRATEGIES READY - LIVE EXECUTION NOT ENABLED';
-}
-
-function stopBot(){
-running=false;
-document.getElementById('botStatus').textContent='BOT STOPPED';
-}
 </script>
 </body>
 </html>
