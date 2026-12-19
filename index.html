@@ -79,8 +79,13 @@ th{color:#8faac9}
 <h1>ALPHA SPEED BOT</h1>
 <div class="sub">HYBRID AI SCANNER • DERIV MARKETS • DEMO TESTING</div>
 </header>
+  <nav class="page-nav">
+<button onclick="showPage('scannerPage')">AI SCANNER</button>
+<button onclick="showPage('chartPage')">LIVE TICK CHART</button>
+</nav>
 
 <main>
+<div id="scannerPage">
 <div class="card">
 <h2>CONNECTION</h2>
 <div class="status" id="connection">Disconnected. Press CONNECT SCANNER.</div>
@@ -218,10 +223,52 @@ th{color:#8faac9}
 <div>Least frequent digit: <strong id="leastDigit">--</strong></div>
 </div>
 </div>
+  </div>
+  <div id="chartPage" class="page" style="display:none">
+
+<div class="card">
+<h2>LIVE TICK CHART</h2>
+
+<label>Select Volatility Market</label>
+<select id="chartMarket">
+<option value="">Select Market</option>
+</select>
+
+<div class="grid">
+<div>
+<div class="muted">LIVE PRICE</div>
+<div class="big" id="chartPrice">--</div>
+</div>
+
+<div>
+<div class="muted">LAST DIGIT</div>
+<div class="big" id="chartDigit">--</div>
+</div>
+</div>
+
+<div class="card">
+<canvas id="tickChart"
+style="width:100%;height:300px">
+</canvas>
+</div>
+
+<div class="muted" id="chartStatus">
+Waiting for market selection...
+</div>
+
+</div>
+</div>
 </main>
 
 <script>
 "use strict";
+  function showPage(pageId){
+ document.getElementById("scannerPage").style.display =
+  pageId === "scannerPage" ? "block" : "none";
+
+ document.getElementById("chartPage").style.display =
+  pageId === "chartPage" ? "block" : "none";
+}
 // LIVE DIGIT ANALYZER
 let digitHistory = [];
 
@@ -332,6 +379,89 @@ let markets = {};
 let marketList = [];
 let requestId = 1;
 let connected = false;
+  // LIVE TICK CHART ENGINE
+let chartPrices = [];
+let chartMarketSymbol = "";
+  document.getElementById("chartMarket").addEventListener("change", function(){
+    chartMarketSymbol = this.value;
+
+    const market = marketList.find(m => m.symbol === chartMarketSymbol);
+
+    chartPrices = market ? market.prices.slice(-100) : [];
+
+    if (market && market.lastPrice !== null) {
+        document.getElementById("chartPrice").textContent = market.lastPrice;
+        document.getElementById("chartDigit").textContent = lastDigit(market.lastPrice);
+        document.getElementById("chartStatus").textContent =
+            market.label + " • " + chartPrices.length + " recent ticks";
+    } else {
+        document.getElementById("chartPrice").textContent = "--";
+        document.getElementById("chartDigit").textContent = "--";
+        document.getElementById("chartStatus").textContent = "Waiting for live ticks...";
+    }
+
+    drawTickChart();
+});
+
+function updateLiveChart(market, price) {
+ if (market.symbol !== chartMarketSymbol) return;
+
+ chartPrices.push(price);
+ if (chartPrices.length > 100) chartPrices.shift();
+
+ document.getElementById("chartPrice").textContent = price;
+
+ const digit = lastDigit(price);
+ document.getElementById("chartDigit").textContent = digit;
+
+ document.getElementById("chartStatus").textContent =
+  market.label + " • " + chartPrices.length + " recent ticks";
+
+ drawTickChart();
+}
+
+function drawTickChart() {
+ const canvas = document.getElementById("tickChart");
+ const ctx = canvas.getContext("2d");
+
+ const width = canvas.clientWidth;
+ const height = 300;
+
+ canvas.width = width * window.devicePixelRatio;
+ canvas.height = height * window.devicePixelRatio;
+
+ ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+ ctx.clearRect(0, 0, width, height);
+
+ if (chartPrices.length < 2) return;
+
+ const min = Math.min(...chartPrices);
+ const max = Math.max(...chartPrices);
+ const range = max - min || 1;
+
+ const points = chartPrices.map((price, i) => ({
+  x: i * (width - 15) / (chartPrices.length - 1),
+  y: height - 15 - ((price - min) / range) * (height - 30)
+ }));
+
+ ctx.beginPath();
+ ctx.strokeStyle = "#38d9a9";
+ ctx.lineWidth = 2;
+
+ points.forEach((p, i) => {
+  if (i === 0) ctx.moveTo(p.x, p.y);
+  else ctx.lineTo(p.x, p.y);
+ });
+
+ ctx.stroke();
+
+ const last = points[points.length - 1];
+
+ ctx.beginPath();
+ ctx.arc(last.x, last.y, 5, 0, Math.PI * 2);
+ ctx.fillStyle = "#ffd166";
+ ctx.fill();
+}
 
 function log(message){
  const el = document.getElementById("log");
@@ -453,11 +583,15 @@ function loadMarkets(symbols){
 
  renderMarkets();
 
- if(!marketList.length){
-  status("No matching indices. Check API response fields.");
-  log("No matching target markets found.");
-  return;
- }
+const chartSelect = document.getElementById("chartMarket");
+chartSelect.innerHTML = '<option value="">Select Market</option>';
+
+marketList.forEach(m => {
+ const option = document.createElement("option");
+ option.value = m.symbol;
+ option.textContent = m.label;
+ chartSelect.appendChild(option);
+});
 
  status("Found "+marketList.length+" markets. Subscribing...");
  log("Found "+marketList.length+" available target markets.");
@@ -482,6 +616,7 @@ function receiveTick(tick){
  market.prices.push(price);
 
  if(market.prices.length>150) market.prices.shift();
+  updateLiveChart(market, price);
 
  // Update digit analyzer
  updateDigitAnalyzer(price);
