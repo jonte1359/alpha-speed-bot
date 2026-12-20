@@ -213,9 +213,9 @@ th{color:#8faac9}
 <div class="log" id="log">Alpha Speed Bot ready.</div>
 </div>
   <div class="card">
-<h2>LIVE DIGIT ANALYZER</h2>
+<h2>LIVE DIGIT CONFIDENCE</h2>
 
-<label>Tick History (Maximum 1000)</label>
+<label>Tick History</label>
 <select id="digitSampleSize">
 <option value="20">20 Ticks</option>
 <option value="50">50 Ticks</option>
@@ -226,42 +226,10 @@ th{color:#8faac9}
 </select>
 
 <div id="digitCircles" class="digit-grid"></div>
-    <h3>EVEN / ODD ANALYSIS</h3>
-<div class="grid">
-  <div class="status">
-    EVEN: <strong id="evenPercent">0%</strong>
-    <br>
-    <span id="evenCount">0 ticks</span>
-  </div>
-  <div class="status">
-    ODD: <strong id="oddPercent">0%</strong>
-    <br>
-    <span id="oddCount">0 ticks</span>
-  </div>
-</div>
-    <h3>OVER / UNDER ANALYSIS</h3>
 
-<div style="overflow-x:auto">
-<table>
-<thead>
-<tr>
-<th>DIGIT</th>
-<th>OVER %</th>
-<th>UNDER %</th>
-<th>APPEARS</th>
-<th>FREQUENCY</th>
-</tr>
-</thead>
-<tbody id="overUnderResults">
-<tr><td colspan="5">Waiting for ticks...</td></tr>
-</tbody>
-</table>
-</div>
-
-<div class="grid">
-<div>Most frequent digit: <strong id="mostDigit">--</strong></div>
-<div>Least frequent digit: <strong id="leastDigit">--</strong></div>
-</div>
+<p class="muted" id="digitStatus">
+Waiting for live tick data...
+</p>
 </div>
   </div>
   <div id="chartPage" class="page" style="display:none">
@@ -313,12 +281,11 @@ Waiting for market selection...
 let digitHistory = [];
 
 function updateDigitAnalyzer(price) {
-    const digits = String(price).replace(".", "");
-    const lastDigit = Number(digits.slice(-1));
+    const last = lastDigit(price);
 
-    if (!Number.isInteger(lastDigit) || lastDigit < 0 || lastDigit > 9) return;
+    if (!Number.isInteger(last) || last < 0 || last > 9) return;
 
-    digitHistory.push(lastDigit);
+    digitHistory.push(last);
 
     const sampleSize = Number(
         document.getElementById("digitSampleSize").value
@@ -330,82 +297,49 @@ function updateDigitAnalyzer(price) {
 
     digitHistory.forEach(digit => counts[digit]++);
 
-    const container = document.getElementById("digitCircles");
+    document.getElementById("digitCircles").innerHTML =
+        counts.map((count, digit) => {
+            const confidence = digitHistory.length
+                ? (count / digitHistory.length * 100).toFixed(1)
+                : "0.0";
 
-    container.innerHTML = counts.map((count, digit) => {
-        const percent = digitHistory.length
-            ? (count / digitHistory.length * 100).toFixed(1)
-            : "0.0";
+            return `
+                <div class="digit-item">
+                    <div class="digit-circle">${digit}</div>
+                    <strong>${confidence}%</strong>
+                    <small>Confidence</small>
+                </div>
+            `;
+        }).join("");
 
-        return `
-          <div class="digit-item">
-            <div class="digit-circle">${digit}</div>
-            <strong>${percent}%</strong>
-            <small>${count} ticks</small>
-          </div>
-        `;
-    }).join("");
-  const total = digitHistory.length;
-  const evenCount = digitHistory.filter(d => d % 2 === 0).length;
-const oddCount = total - evenCount;
-
-document.getElementById("evenPercent").textContent =
-    total ? (evenCount / total * 100).toFixed(1) + "%" : "0.0%";
-
-document.getElementById("oddPercent").textContent =
-    total ? (oddCount / total * 100).toFixed(1) + "%" : "0.0%";
-
-document.getElementById("evenCount").textContent = evenCount + " ticks";
-document.getElementById("oddCount").textContent = oddCount + " ticks";
-
-document.getElementById("overUnderResults").innerHTML =
-    counts.map((count, digit) => {
-
-        const over = counts
-            .slice(digit + 1)
-            .reduce((a, b) => a + b, 0);
-
-        const under = counts
-            .slice(0, digit)
-            .reduce((a, b) => a + b, 0);
-
-        const overPercent = total
-            ? (over / total * 100).toFixed(1)
-            : "0.0";
-
-        const underPercent = total
-            ? (under / total * 100).toFixed(1)
-            : "0.0";
-
-        const frequency = total
-            ? (count / total * 100).toFixed(1)
-            : "0.0";
-
-        return `
-        <tr>
-          <td><strong>${digit}</strong></td>
-          <td>${overPercent}%</td>
-          <td>${underPercent}%</td>
-          <td>${count}</td>
-          <td>${frequency}%</td>
-        </tr>
-        `;
-    }).join("");
-
-    document.getElementById("mostDigit").textContent =
-        counts.indexOf(Math.max(...counts));
-
-    document.getElementById("leastDigit").textContent =
-        counts.indexOf(Math.min(...counts));
+    document.getElementById("digitStatus").textContent =
+        digitHistory.length + " / " + sampleSize + " ticks analysed";
 }
 
 document.getElementById("digitSampleSize")
-    .addEventListener("change", () => {
-        const size = Number(
-            document.getElementById("digitSampleSize").value
-        );
-        digitHistory = digitHistory.slice(-size);
-    });
+.addEventListener("change", () => {
+    const size = Number(
+        document.getElementById("digitSampleSize").value
+    );
+
+    digitHistory = digitHistory.slice(-size);
+
+    const counts = Array(10).fill(0);
+    digitHistory.forEach(digit => counts[digit]++);
+
+    document.getElementById("digitCircles").innerHTML =
+        counts.map((count, digit) => `
+            <div class="digit-item">
+                <div class="digit-circle">${digit}</div>
+                <strong>${(count / Math.max(digitHistory.length, 1) * 100).toFixed(1)}%</strong>
+                <small>Confidence</small>
+            </div>
+        `).join("");
+
+    document.getElementById("digitStatus").textContent =
+        digitHistory.length + " / " + size + " ticks analysed";
+});
+
 const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public";
 
 const TARGETS = [
